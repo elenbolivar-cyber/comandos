@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Divertidos en Inglés - Nivel 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0f9ff;
+        }
+        h1, h2 {
+            font-family: 'Fredoka One', cursive;
+        }
+        .btn-bounce:active {
+            transform: scale(0.95);
+        }
+        .card {
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .hidden-section {
+            display: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="app" class="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-orange-400">
+        <!-- Pantalla de Inicio -->
+        <div id="start-screen" class="p-8 text-center">
+            <div class="text-6xl mb-4">🎨🏫📚</div>
+            <h1 class="text-4xl text-blue-600 mb-2">Comandos en Inglés</h1>
+            <p class="text-xl text-gray-600 mb-8">¡Vamos a movernos y aprender!</p>
+            <button onclick="startQuiz()" class="bg-orange-500 hover:bg-orange-600 text-white text-2xl px-12 py-4 rounded-full shadow-lg btn-bounce transition-all">
+                ¡EMPEZAR! / START!
+            </button>
+        </div>
+
+        <!-- Pantalla de Preguntas -->
+        <div id="quiz-screen" class="hidden-section p-6">
+            <div class="flex justify-between items-center mb-6">
+                <span id="progress-text" class="bg-yellow-100 text-yellow-700 px-4 py-1 rounded-full font-bold">Pregunta 1/15</span>
+                <span id="score-text" class="bg-blue-100 text-blue-700 px-4 py-1 rounded-full font-bold">Puntos: 0</span>
+            </div>
+
+            <div id="question-container" class="text-center">
+                <h2 id="instruction" class="text-2xl text-purple-700 mb-6">Cargando...</h2>
+                
+                <!-- Área de contenido dinámico -->
+                <div id="content-area" class="min-h-[200px] flex flex-col items-center justify-center mb-8">
+                    <!-- Iconos o Botones de audio -->
+                </div>
+
+                <!-- Opciones de respuesta -->
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden-section">
+                    <!-- Botones -->
+                </div>
+
+                <!-- Input para escribir -->
+                <div id="write-area" class="hidden-section">
+                    <input type="text" id="write-input" class="border-4 border-blue-300 rounded-xl px-4 py-2 text-2xl text-center w-full focus:border-blue-500 outline-none" placeholder="Escribe aquí...">
+                    <button onclick="checkWriteAnswer()" class="mt-4 bg-blue-500 text-white px-8 py-2 rounded-full font-bold">Enviar / Send</button>
+                </div>
+
+                <!-- Botón de hablar -->
+                <div id="speak-area" class="hidden-section">
+                    <button id="mic-btn" onclick="startSpeechRecognition()" class="bg-red-100 hover:bg-red-200 p-8 rounded-full border-4 border-red-400 transition-all">
+                        <span class="text-5xl">🎤</span>
+                    </button>
+                    <p id="speech-feedback" class="mt-4 text-gray-500 italic">Presiona y di el comando</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla Final -->
+        <div id="end-screen" class="hidden-section p-10 text-center">
+            <h2 class="text-4xl text-green-600 mb-4">¡Eres una estrella!</h2>
+            <p class="text-2xl mb-6">Puntaje final: <span id="final-score">0</span></p>
+            <div class="text-6xl mb-6">🌈⭐🏆🍭</div>
+            <button onclick="location.reload()" class="bg-blue-500 text-white px-10 py-3 rounded-full text-xl">Jugar otra vez</button>
+        </div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="feedback-toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-full text-white font-bold opacity-0 transition-all pointer-events-none text-xl z-50">
+        ¡Muy bien!
+    </div>
+
+    <script>
+        const commands = [
+            { en: 'Stand up', es: 'Pararse', icon: '🧍', type: 'listen' },
+            { en: 'Sit down', es: 'Sentarse', icon: '🪑', type: 'read' },
+            { en: 'Silence', es: 'Silencio', icon: '🤫', type: 'write' },
+            { en: 'Jump', es: 'Saltar', icon: '🦘', type: 'speak' },
+            { en: 'Touch your nose', es: 'Toca tu nariz', icon: '👃', type: 'read' },
+            { en: 'Touch your eyes', es: 'Toca tus ojos', icon: '👀', type: 'listen' },
+            { en: 'Touch your mouth', es: 'Toca tu boca', icon: '👄', type: 'read' },
+            { en: 'Touch your ears', es: 'Toca tus orejas', icon: '👂', type: 'write' },
+            { en: 'Open your notebook', es: 'Abre tu cuaderno', icon: '📓', type: 'listen' },
+            { en: 'Close your notebook', es: 'Cierra tu cuaderno', icon: '📘', type: 'write' },
+            { en: 'Open the door', es: 'Abre la puerta', icon: '🚪', type: 'read' },
+            { en: 'Close the door', es: 'Cierra la puerta', icon: '🚪', type: 'speak' },
+            { en: 'Open the window', es: 'Abre la ventana', icon: '🪟', type: 'listen' },
+            { en: 'Close the window', es: 'Cierra la ventana', icon: '🪟', type: 'read' },
+            { en: 'Silence', es: 'Silencio', icon: '🤫', type: 'read' }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden-section');
+            document.getElementById('quiz-screen').classList.remove('hidden-section');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const cmd = commands[currentQuestion];
+            const instruction = document.getElementById('instruction');
+            const contentArea = document.getElementById('content-area');
+            const optionsGrid = document.getElementById('options-grid');
+            const writeArea = document.getElementById('write-area');
+            const speakArea = document.getElementById('speak-area');
+            
+            document.getElementById('progress-text').innerText = `Pregunta ${currentQuestion + 1}/${commands.length}`;
+            
+            // Reset UI
+            contentArea.innerHTML = '';
+            optionsGrid.innerHTML = '';
+            optionsGrid.classList.add('hidden-section');
+            writeArea.classList.add('hidden-section');
+            speakArea.classList.add('hidden-section');
+
+            if (cmd.type === 'listen') {
+                instruction.innerHTML = "Escucha y elige el correcto <br> <small>(Listen and choose)</small>";
+                contentArea.innerHTML = `
+                    <button onclick="speak('${cmd.en}')" class="bg-blue-100 p-8 rounded-full hover:bg-blue-200 transition-all text-5xl mb-4">🔊</button>
+                    <p class="text-blue-500 font-bold">Click para escuchar</p>
+                `;
+                showOptions(cmd.en);
+            } 
+            else if (cmd.type === 'read') {
+                instruction.innerHTML = "¿Qué significa? <br> <small>(What does it mean?)</small>";
+                contentArea.innerHTML = `
+                    <div class="text-8xl mb-2">${cmd.icon}</div>
+                    <div class="text-3xl font-bold text-gray-800">${cmd.en}</div>
+                `;
+                showOptions(cmd.es, true);
+            }
+            else if (cmd.type === 'write') {
+                instruction.innerHTML = "Escribe en inglés <br> <small>(Write in English)</small>";
+                contentArea.innerHTML = `
+                    <div class="text-7xl mb-2">${cmd.icon}</div>
+                    <div class="text-2xl text-gray-600 mb-4">${cmd.es}</div>
+                `;
+                writeArea.classList.remove('hidden-section');
+                document.getElementById('write-input').value = '';
+                document.getElementById('write-input').focus();
+            }
+            else if (cmd.type === 'speak') {
+                instruction.innerHTML = "Dilo en inglés <br> <small>(Say it in English)</small>";
+                contentArea.innerHTML = `
+                    <div class="text-7xl mb-2">${cmd.icon}</div>
+                    <div class="text-3xl font-bold text-purple-600 mb-2">${cmd.en}</div>
+                    <p class="text-gray-500 text-sm">Pronuncia claramente</p>
+                `;
+                speakArea.classList.remove('hidden-section');
+            }
+        }
+
+        function showOptions(correctValue, isSpanish = false) {
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.classList.remove('hidden-section');
+            
+            let choices = isSpanish ? commands.map(c => c.es) : commands.map(c => c.en);
+            
+            // Obtener 3 incorrectas aleatorias únicas
+            let finalOptions = [...new Set(choices.filter(c => c !== correctValue))]
+                                      .sort(() => 0.5 - Math.random())
+                                      .slice(0, 3);
+            finalOptions.push(correctValue);
+            finalOptions.sort(() => 0.5 - Math.random());
+
+            finalOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "card bg-gray-50 border-2 border-gray-200 p-4 rounded-2xl text-lg font-bold hover:bg-orange-50 hover:border-orange-400";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, correctValue);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct) {
+            if (selected.toLowerCase() === correct.toLowerCase()) {
+                showFeedback(true);
+            } else {
+                showFeedback(false);
+            }
+        }
+
+        function checkWriteAnswer() {
+            const input = document.getElementById('write-input').value.trim().toLowerCase();
+            const correct = commands[currentQuestion].en.toLowerCase();
+            if (input === correct) {
+                showFeedback(true);
+            } else {
+                showFeedback(false, `Era: ${correct}`);
+            }
+        }
+
+        function showFeedback(isCorrect, message = "") {
+            const toast = document.getElementById('feedback-toast');
+            if (isCorrect) {
+                score += 10;
+                document.getElementById('score-text').innerText = `Puntos: ${score}`;
+                toast.innerText = "¡Súper! / Super!";
+                toast.className = "fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-full text-white font-bold opacity-100 bg-green-500 scale-110 transition-all z-50";
+                speak("Great job");
+            } else {
+                toast.innerText = message || "¡Intenta de nuevo! / Try again!";
+                toast.className = "fixed bottom-10 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-full text-white font-bold opacity-100 bg-red-400 scale-100 transition-all z-50";
+            }
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                if (isCorrect) nextQuestion();
+            }, 1200);
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < commands.length) {
+                loadQuestion();
+            } else {
+                document.getElementById('quiz-screen').classList.add('hidden-section');
+                document.getElementById('end-screen').classList.remove('hidden-section');
+                document.getElementById('final-score').innerText = score;
+            }
+        }
+
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.8;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function startSpeechRecognition() {
+            const feedback = document.getElementById('speech-feedback');
+            const micBtn = document.getElementById('mic-btn');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                feedback.innerText = "Tu navegador no soporta voz.";
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            micBtn.classList.add('animate-pulse', 'bg-red-300');
+            feedback.innerText = "Escuchando...";
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript.toLowerCase();
+                const correct = commands[currentQuestion].en.toLowerCase();
+                feedback.innerText = `Dijiste: "${transcript}"`;
+                if (transcript.includes(correct.split(' ')[0])) { // Aceptamos si dice la palabra clave principal
+                    showFeedback(true);
+                } else {
+                    showFeedback(false);
+                }
+            };
+
+            recognition.onend = () => micBtn.classList.remove('animate-pulse', 'bg-red-300');
+            recognition.start();
+        }
+    </script>
+</body>
+</html>
